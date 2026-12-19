@@ -1,0 +1,366 @@
+{
+  "info": {
+    "name": "HemoLink API",
+    "description": "Blood Donor and Blood Bank Coordination Platform API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "adminToken", "value": "" },
+    { "key": "donorToken", "value": "" },
+    { "key": "requesterToken", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Donor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Donor\",\n  \"email\": \"testdonor@example.com\",\n  \"password\": \"Test@12345\",\n  \"phone\": \"9999999999\",\n  \"city\": \"Delhi\",\n  \"role\": \"donor\",\n  \"blood_group\": \"A+\",\n  \"age\": 25,\n  \"gender\": \"Male\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Requester",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Requester\",\n  \"email\": \"testrequester@example.com\",\n  \"password\": \"Test@12345\",\n  \"phone\": \"8888888888\",\n  \"city\": \"Mumbai\",\n  \"role\": \"requester\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@hemolink.local\",\n  \"password\": \"Admin@12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('adminToken', data.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Donor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor@hemolink.local\",\n  \"password\": \"Donor@12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('donorToken', data.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Requester",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"requester@hemolink.local\",\n  \"password\": \"Requester@12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('requesterToken', data.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donors",
+      "item": [
+        {
+          "name": "Get My Profile (Donor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donors/me",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{donorToken}}" }] }
+          }
+        },
+        {
+          "name": "Update My Profile (Donor)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/donors/me",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{donorToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availability\": \"Unavailable\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Donations (Donor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donors/me/donations",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{donorToken}}" }] }
+          }
+        },
+        {
+          "name": "Search Donors",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donors/search",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "queryParams": [
+              { "key": "blood_group", "value": "O+" },
+              { "key": "city", "value": "Mumbai" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blood Banks",
+      "item": [
+        {
+          "name": "List Blood Banks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/blood-banks",
+            "queryParams": [{ "key": "city", "value": "Delhi" }]
+          }
+        },
+        {
+          "name": "Get Blood Stock",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/blood-banks/stock",
+            "queryParams": [
+              { "key": "blood_group", "value": "O+" },
+              { "key": "city", "value": "Delhi" }
+            ]
+          }
+        },
+        {
+          "name": "Get Approval Options",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/blood-banks/approval-options",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "queryParams": [
+              { "key": "blood_group", "value": "A+" },
+              { "key": "units_needed", "value": "2" }
+            ]
+          }
+        },
+        {
+          "name": "Create Blood Bank (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/blood-banks",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bank_name\": \"New Blood Bank\",\n  \"city\": \"Bangalore\",\n  \"address\": \"123 New Street\",\n  \"phone\": \"080-12345678\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Blood Bank (Admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/blood-banks/1",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bank_name\": \"Updated Blood Bank Name\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Blood Bank (Admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/blood-banks/1",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] }
+          }
+        },
+        {
+          "name": "Update Stock (Admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/blood-banks/stock/1",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"blood_group\": \"O+\",\n  \"units_available\": 25\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blood Requests",
+      "item": [
+        {
+          "name": "Create Request (Requester)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/requests",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{requesterToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_name\": \"John Patient\",\n  \"blood_group\": \"A+\",\n  \"units_needed\": 2,\n  \"hospital_name\": \"City Hospital\",\n  \"city\": \"Delhi\",\n  \"required_date\": \"2025-02-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Requests (Requester)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/requests/me",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{requesterToken}}" }] }
+          }
+        },
+        {
+          "name": "List All Requests (Admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/requests",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "queryParams": [{ "key": "status", "value": "Pending" }]
+          }
+        },
+        {
+          "name": "Approve Request (Admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/requests/1/status",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\",\n  \"bank_id\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject Request (Admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/requests/1/status",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Rejected\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Get Dashboard (Admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/dashboard",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] }
+          }
+        },
+        {
+          "name": "Record Donation (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/donations",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donor_id\": 1,\n  \"bank_id\": 1,\n  \"donation_date\": \"2025-01-15\",\n  \"units\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "List All Donations (Admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/donations",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    }
+  ]
+}
