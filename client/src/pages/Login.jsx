@@ -91,8 +91,8 @@ export function Login() {
         <div className="text-center mt-3 text-muted small">
           <p className="mb-1"><strong>Demo Accounts:</strong></p>
           <p className="mb-0">admin@hemolink.local / Admin@12345</p>
-          <p className="mb-0">donor@hemolink.local / Donor@12345</p>
-          <p className="mb-0">requester@hemolink.local / Requester@12345</p>
+          <p className="mb-0">donor1@hemolink.local / Donor@12345</p>
+          <p className="mb-0">requester1@hemolink.local / Requester@12345</p>
         </div>
       </div>
     </div>

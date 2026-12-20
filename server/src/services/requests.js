@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 
+// Creates a new blood request with Pending status.
 async function createRequest(userId, data) {
   const { patient_name, blood_group, units_needed, hospital_name, city, required_date } = data;
   const [result] = await pool.query(
@@ -15,6 +16,7 @@ async function createRequest(userId, data) {
   return rows[0];
 }
 
+// Lists all blood requests submitted by a specific requester.
 async function getMyRequests(userId) {
   const [rows] = await pool.query(
     `SELECT request_id, patient_name, blood_group, units_needed, hospital_name, city, required_date, status
@@ -24,6 +26,7 @@ async function getMyRequests(userId) {
   return rows;
 }
 
+// Lists all blood requests for admin review with optional status filter.
 async function listAllRequests(status) {
   let sql = `SELECT br.request_id, br.patient_name, br.blood_group, br.units_needed, br.hospital_name, br.city, br.required_date, br.status, u.name as requester_name, u.email as requester_email
              FROM blood_requests br
@@ -38,6 +41,7 @@ async function listAllRequests(status) {
   return rows;
 }
 
+// Approves a pending request and decrements bank stock inside a transaction.
 async function approveRequest(requestId, bankId) {
   const conn = await pool.getConnection();
   try {
@@ -95,6 +99,7 @@ async function approveRequest(requestId, bankId) {
   }
 }
 
+// Rejects a pending blood request without modifying stock.
 async function rejectRequest(requestId) {
   const [result] = await pool.query(
     `UPDATE blood_requests SET status = 'Rejected' WHERE request_id = ? AND status = 'Pending'`,

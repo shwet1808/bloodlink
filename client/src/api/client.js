@@ -1,7 +1,10 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  // Call the Express API directly; CORS allows both Vite dev ports.
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  // Fail fast instead of hanging the UI when the API is unreachable.
+  timeout: 8000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -18,7 +21,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url || '';
+    const isAuthCall = url.includes('/auth/login') || url.includes('/auth/register');
+    // Skip redirect for login/register 401s so the form can show its error.
+    if (error.response?.status === 401 && !isAuthCall) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
@@ -37,6 +43,7 @@ export const donorApi = {
   getMe: () => api.get('/donors/me'),
   updateMe: (data) => api.put('/donors/me', data),
   getDonations: () => api.get('/donors/me/donations'),
+  getMatchingRequests: () => api.get('/donors/matching-requests'),
   search: (params) => api.get('/donors/search', { params })
 };
 
@@ -59,6 +66,8 @@ export const requestApi = {
 
 export const adminApi = {
   getDashboard: () => api.get('/admin/dashboard'),
+  listDonors: () => api.get('/admin/donors'),
+  listRequesters: () => api.get('/admin/requesters'),
   recordDonation: (data) => api.post('/admin/donations', data),
   listDonations: () => api.get('/admin/donations')
 };

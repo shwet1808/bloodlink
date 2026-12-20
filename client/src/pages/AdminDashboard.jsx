@@ -1,29 +1,41 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, Row, Col, Spinner } from 'react-bootstrap';
+import { Card, Spinner, Tabs, Tab, Table, Badge } from 'react-bootstrap';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
 } from 'recharts';
 import { adminApi } from '../api/client';
 import { StatCard } from '../components/StatCard';
+import { BloodGroupBadge } from '../components/BloodGroupBadge';
 import { useToast } from '../components/Toast';
+import { formatDate, getEligibility } from '../utils/format';
 
 const COLORS = ['#C1121F', '#0F766E', '#F59E0B', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#64748B'];
 
+// Displays admin summary statistics, charts, and full donor/requester directories.
 export function AdminDashboard() {
   const { showToast } = useToast();
   const [stats, setStats] = useState(null);
+  const [donors, setDonors] = useState([]);
+  const [requesters, setRequesters] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadDashboard();
   }, []);
 
+  // Fetches dashboard summary stats alongside full donor and requester lists.
   const loadDashboard = async () => {
     try {
-      const { data } = await adminApi.getDashboard();
-      setStats(data.data);
+      const [statsRes, donorsRes, requestersRes] = await Promise.all([
+        adminApi.getDashboard(),
+        adminApi.listDonors(),
+        adminApi.listRequesters()
+      ]);
+      setStats(statsRes.data.data);
+      setDonors(donorsRes.data.data || []);
+      setRequesters(requestersRes.data.data || []);
     } catch (err) {
       showToast('Failed to load dashboard', 'error');
     } finally {
@@ -58,11 +70,17 @@ export function AdminDashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Admin Dashboard</h1>
-          <p className="page-subtitle">System overview and key metrics</p>
+          <p className="page-subtitle">System overview, user directories, and blood bank metrics</p>
         </div>
       </div>
 
       <div className="stat-grid">
+        <StatCard
+          title="Total Users"
+          value={stats.totals.users}
+          icon="bi-person-badge-fill"
+          iconBg="bg-primary-light text-primary"
+        />
         <StatCard
           title="Total Donors"
           value={stats.totals.donors}
@@ -76,6 +94,30 @@ export function AdminDashboard() {
           iconBg="bg-info-light text-info"
         />
         <StatCard
+          title="Total Requests"
+          value={stats.requests.total}
+          icon="bi-clipboard-data-fill"
+          iconBg="bg-teal-light text-teal"
+        />
+        <StatCard
+          title="Fulfilled Requests"
+          value={stats.requests.approved}
+          icon="bi-check-circle-fill"
+          iconBg="bg-success-light text-success"
+        />
+        <StatCard
+          title="Pending Requests"
+          value={stats.requests.pending}
+          icon="bi-hourglass-split"
+          iconBg="bg-warning-light text-warning"
+        />
+        <StatCard
+          title="Rejected Requests"
+          value={stats.requests.rejected}
+          icon="bi-x-circle-fill"
+          iconBg="bg-danger-light text-danger"
+        />
+        <StatCard
           title="Blood Banks"
           value={stats.totals.banks}
           icon="bi-building-fill"
@@ -85,24 +127,6 @@ export function AdminDashboard() {
           title="Total Donations"
           value={stats.totals.donations}
           icon="bi-heart-fill"
-          iconBg="bg-danger-light text-danger"
-        />
-        <StatCard
-          title="Pending Requests"
-          value={stats.requests.pending}
-          icon="bi-hourglass-split"
-          iconBg="bg-warning-light text-warning"
-        />
-        <StatCard
-          title="Approved Requests"
-          value={stats.requests.approved}
-          icon="bi-check-circle-fill"
-          iconBg="bg-success-light text-success"
-        />
-        <StatCard
-          title="Rejected Requests"
-          value={stats.requests.rejected}
-          icon="bi-x-circle-fill"
           iconBg="bg-danger-light text-danger"
         />
       </div>
@@ -173,6 +197,88 @@ export function AdminDashboard() {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-4">
+        <Card.Header>User Directories</Card.Header>
+        <Card.Body>
+          <Tabs defaultActiveKey="donors" className="mb-3">
+            <Tab eventKey="donors" title={`All Donors (${donors.length})`}>
+              <div className="table-responsive">
+                <Table hover className="mb-0">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>City</th>
+                      <th>Blood Group</th>
+                      <th>Age / Gender</th>
+                      <th>Availability</th>
+                      <th>Eligibility</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {donors.map(d => {
+                      const elig = getEligibility(d.last_donation_date);
+                      return (
+                        <tr key={d.donor_id}>
+                          <td className="fw-monospace">#{d.donor_id}</td>
+                          <td className="fw-medium">{d.name}</td>
+                          <td>{d.email}</td>
+                          <td>{d.phone}</td>
+                          <td>{d.city}</td>
+                          <td><BloodGroupBadge bloodGroup={d.blood_group} /></td>
+                          <td>{d.age} / {d.gender}</td>
+                          <td>
+                            <Badge bg={d.availability === 'Available' ? 'success' : 'secondary'}>
+                              {d.availability}
+                            </Badge>
+                          </td>
+                          <td>
+                            <Badge bg={elig.variant === 'success' ? 'success' : 'warning'}>
+                              {elig.label}
+                            </Badge>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              </div>
+            </Tab>
+
+            <Tab eventKey="requesters" title={`All Requesters (${requesters.length})`}>
+              <div className="table-responsive">
+                <Table hover className="mb-0">
+                  <thead>
+                    <tr>
+                      <th>User ID</th>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>City</th>
+                      <th>Requests Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {requesters.map(r => (
+                      <tr key={r.user_id}>
+                        <td className="fw-monospace">#{r.user_id}</td>
+                        <td className="fw-medium">{r.name}</td>
+                        <td>{r.email}</td>
+                        <td>{r.phone}</td>
+                        <td>{r.city}</td>
+                        <td><Badge bg="info">{r.request_count}</Badge></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </Tab>
+          </Tabs>
+        </Card.Body>
+      </Card>
 
       <div className="row g-4 mt-4">
         <div className="col-12">

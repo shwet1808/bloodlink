@@ -5,8 +5,11 @@ const { registerSchema, loginSchema } = require('../validators/auth');
 const { authRequired } = require('../middleware/auth');
 const { validate, asyncHandler } = require('../utils/validate');
 
+// Registers a new donor or requester account.
 router.post('/register', validate(registerSchema), asyncHandler(registerController));
+// Authenticates a user and returns a JWT token.
 router.post('/login', validate(loginSchema), asyncHandler(loginController));
+// Returns the currently authenticated user profile.
 router.get('/me', authRequired, asyncHandler(meController));
 
 module.exports = router;

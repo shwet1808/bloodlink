@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Form, Button, Alert } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -27,13 +27,17 @@ const registerSchema = z.object({
 
 export function Register() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialRole = searchParams.get('role') === 'requester' ? 'requester' : 'donor';
   const { register: registerUser } = useAuth();
   const { showToast } = useToast();
   const [error, setError] = useState('');
 
-  const { register, handleSubmit, watch, formState: { errors, isSubmitting }, setValue } = useForm({
+  const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(registerSchema),
-    defaultValues: { role: 'donor' }
+    defaultValues: { role: initialRole },
+    // Unregister hidden donor fields when switching to requester role.
+    shouldUnregister: true
   });
 
   const role = watch('role');

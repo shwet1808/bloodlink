@@ -15,15 +15,22 @@ const adminRoutes = require('./routes/admin');
 const app = express();
 
 app.use(helmet());
+// Allow CORS from both Vite dev server ports (and configured origin).
+const allowedOrigins = ['http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173', 'http://127.0.0.1:5174'];
+if (process.env.CLIENT_ORIGIN) allowedOrigins.push(process.env.CLIENT_ORIGIN);
 app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(null, false);
+  },
   credentials: true
 }));
+// Parse JSON request bodies for all API routes.
 app.use(express.json());
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 200,
   message: { success: false, message: 'Too many requests, please try again later' }
 });
 app.use('/api/auth', authLimiter);

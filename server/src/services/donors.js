@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 
+// Fetches the authenticated donor profile joined with user details.
 async function getMyProfile(userId) {
   const [rows] = await pool.query(
     `SELECT d.donor_id, d.blood_group, d.age, d.gender, d.last_donation_date, d.availability,
@@ -12,25 +13,50 @@ async function getMyProfile(userId) {
   return rows[0] || null;
 }
 
+// Updates donor profile fields and user contact/city fields.
 async function updateMyProfile(userId, data) {
-  const fields = [];
-  const values = [];
-  const allowed = ['blood_group', 'age', 'gender', 'availability'];
-  for (const key of allowed) {
+  const donorFields = [];
+  const donorValues = [];
+  const allowedDonor = ['blood_group', 'age', 'gender', 'availability'];
+  for (const key of allowedDonor) {
     if (data[key] !== undefined) {
-      fields.push(`${key} = ?`);
-      values.push(data[key]);
+      donorFields.push(`${key} = ?`);
+      donorValues.push(data[key]);
     }
   }
-  if (fields.length === 0) return null;
-  values.push(userId);
-  await pool.query(
-    `UPDATE donors SET ${fields.join(', ')} WHERE user_id = ?`,
-    values
-  );
+
+  const userFields = [];
+  const userValues = [];
+  const allowedUser = ['phone', 'city'];
+  for (const key of allowedUser) {
+    if (data[key] !== undefined) {
+      userFields.push(`${key} = ?`);
+      userValues.push(data[key]);
+    }
+  }
+
+  if (donorFields.length === 0 && userFields.length === 0) return null;
+
+  if (donorFields.length > 0) {
+    donorValues.push(userId);
+    await pool.query(
+      `UPDATE donors SET ${donorFields.join(', ')} WHERE user_id = ?`,
+      donorValues
+    );
+  }
+
+  if (userFields.length > 0) {
+    userValues.push(userId);
+    await pool.query(
+      `UPDATE users SET ${userFields.join(', ')} WHERE user_id = ?`,
+      userValues
+    );
+  }
+
   return getMyProfile(userId);
 }
 
+// Lists all blood donations recorded for the authenticated donor.
 async function getMyDonations(userId) {
   const [donor] = await pool.query(`SELECT donor_id FROM donors WHERE user_id = ?`, [userId]);
   if (donor.length === 0) return [];
@@ -45,6 +71,7 @@ async function getMyDonations(userId) {
   return rows;
 }
 
+// Searches donors by optional blood group and city filters.
 async function searchDonors({ blood_group, city }) {
   let sql = `
     SELECT d.donor_id, d.blood_group, d.availability, d.last_donation_date,
@@ -67,6 +94,27 @@ async function searchDonors({ blood_group, city }) {
   return rows;
 }
 
+// Lists pending blood requests matching the donor's blood group or city with requester contact info.
+async function getMatchingRequests(userId) {
+  const profile = await getMyProfile(userId);
+  if (!profile) return [];
+
+  const [rows] = await pool.query(
+    `SELECT br.request_id, br.patient_name, br.blood_group, br.units_needed,
+            br.hospital_name, br.city, br.required_date, br.status,
+            u.name AS requester_name, u.phone AS requester_phone, u.email AS requester_email,
+            (br.blood_group = ? AND br.city = ?) AS exact_match
+     FROM blood_requests br
+     JOIN users u ON br.user_id = u.user_id
+     WHERE br.status = 'Pending'
+       AND (br.blood_group = ? OR br.city = ?)
+     ORDER BY exact_match DESC, (br.blood_group = ?) DESC, br.required_date ASC`,
+    [profile.blood_group, profile.city, profile.blood_group, profile.city, profile.blood_group]
+  );
+  return rows;
+}
+
+// Computes 90-day donation eligibility status from last donation date.
 function computeEligibility(lastDonationDate) {
   if (!lastDonationDate) return { eligible: true, daysSince: null, message: 'Never donated - eligible' };
   const last = new Date(lastDonationDate);
@@ -79,4 +127,4 @@ function computeEligibility(lastDonationDate) {
   };
 }
 
-module.exports = { getMyProfile, updateMyProfile, getMyDonations, searchDonors, computeEligibility };
+module.exports = { getMyProfile, updateMyProfile, getMyDonations, searchDonors, getMatchingRequests, computeEligibility };

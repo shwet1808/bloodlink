@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 
+// Records a donation, increments bank stock, and updates donor last donation date.
 async function recordDonation(data) {
   const { donor_id, bank_id, donation_date, units } = data;
   if (units <= 0) {
@@ -56,6 +57,7 @@ async function recordDonation(data) {
   }
 }
 
+// Lists all recorded donations with donor and bank details.
 async function listDonations() {
   const [rows] = await pool.query(
     `SELECT dn.donation_id, dn.donation_date, dn.units,

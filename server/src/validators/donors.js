@@ -8,6 +8,8 @@ exports.updateDonorSchema = z.object({
     age: z.number().int().min(18).max(65).optional(),
     gender: z.string().min(1).max(10).optional(),
     availability: z.enum(['Available', 'Unavailable']).optional(),
+    phone: z.string().min(10).max(15).optional(),
+    city: z.string().min(2).max(40).optional(),
   })
 });
 

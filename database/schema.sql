@@ -1,7 +1,7 @@
 CREATE DATABASE IF NOT EXISTS `blood_donor_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `blood_donor_db`;
 
-CREATE TABLE `users` (
+CREATE TABLE IF NOT EXISTS `users` (
   `user_id` INT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(50) NOT NULL,
   `email` VARCHAR(80) NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE `users` (
   KEY `idx_users_city` (`city`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `donors` (
+CREATE TABLE IF NOT EXISTS `donors` (
   `donor_id` INT NOT NULL AUTO_INCREMENT,
   `user_id` INT NOT NULL,
   `blood_group` VARCHAR(3) NOT NULL CHECK (`blood_group` IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
@@ -28,7 +28,7 @@ CREATE TABLE `donors` (
   CONSTRAINT `fk_donors_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `blood_banks` (
+CREATE TABLE IF NOT EXISTS `blood_banks` (
   `bank_id` INT NOT NULL AUTO_INCREMENT,
   `bank_name` VARCHAR(80) NOT NULL,
   `city` VARCHAR(40) NOT NULL,
@@ -37,7 +37,7 @@ CREATE TABLE `blood_banks` (
   PRIMARY KEY (`bank_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `blood_stock` (
+CREATE TABLE IF NOT EXISTS `blood_stock` (
   `stock_id` INT NOT NULL AUTO_INCREMENT,
   `bank_id` INT NOT NULL,
   `blood_group` VARCHAR(3) NOT NULL CHECK (`blood_group` IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
@@ -48,7 +48,7 @@ CREATE TABLE `blood_stock` (
   CONSTRAINT `fk_blood_stock_bank` FOREIGN KEY (`bank_id`) REFERENCES `blood_banks` (`bank_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `blood_requests` (
+CREATE TABLE IF NOT EXISTS `blood_requests` (
   `request_id` INT NOT NULL AUTO_INCREMENT,
   `user_id` INT NOT NULL,
   `patient_name` VARCHAR(80) NOT NULL,
@@ -64,7 +64,7 @@ CREATE TABLE `blood_requests` (
   CONSTRAINT `fk_blood_requests_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `donations` (
+CREATE TABLE IF NOT EXISTS `donations` (
   `donation_id` INT NOT NULL AUTO_INCREMENT,
   `donor_id` INT NOT NULL,
   `bank_id` INT NOT NULL,

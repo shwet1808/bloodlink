@@ -4,6 +4,7 @@ const path = require('path');
 const pool = require('../config/db');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
+// Registers a new user and creates a donor profile if role is donor.
 async function register(data) {
   const { name, email, password, phone, city, role, blood_group, age, gender } = data;
   const hashed = await bcrypt.hash(password, 10);
@@ -43,6 +44,7 @@ async function register(data) {
   }
 }
 
+// Authenticates a user by email and password and returns a JWT.
 async function login(email, password) {
   const [rows] = await pool.query(
     `SELECT user_id, name, email, password, phone, city, role FROM users WHERE email = ?`,
@@ -72,6 +74,7 @@ async function login(email, password) {
   return { user: { user_id: user.user_id, name: user.name, email: user.email, phone: user.phone, city: user.city, role: user.role }, token };
 }
 
+// Fetches the authenticated user's basic profile.
 async function getMe(userId) {
   const [rows] = await pool.query(
     `SELECT user_id, name, email, phone, city, role FROM users WHERE user_id = ?`,

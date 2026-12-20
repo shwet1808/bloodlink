@@ -62,12 +62,12 @@ async function runSmokeTests() {
     const adminToken = adminLogin.data.data.token;
 
     // Login donor
-    const donorLogin = await request('POST', '/auth/login', { email: 'donor@hemolink.local', password: 'Donor@12345' });
+    const donorLogin = await request('POST', '/auth/login', { email: 'donor1@hemolink.local', password: 'Donor@12345' });
     assert(donorLogin.status === 200 && donorLogin.data.success === true, 'Donor login works');
     const donorToken = donorLogin.data.data.token;
 
     // Login requester
-    const requesterLogin = await request('POST', '/auth/login', { email: 'requester@hemolink.local', password: 'Requester@12345' });
+    const requesterLogin = await request('POST', '/auth/login', { email: 'requester1@hemolink.local', password: 'Requester@12345' });
     assert(requesterLogin.status === 200 && requesterLogin.data.success === true, 'Requester login works');
     const requesterToken = requesterLogin.data.data.token;
 
@@ -96,6 +96,16 @@ async function runSmokeTests() {
       phone: '9999999999', city: 'Delhi', role: 'donor', blood_group: 'X+', age: 25, gender: 'Male'
     }, adminToken);
     assert(invalidBg.status === 400, 'Invalid blood group returns 400');
+
+    // Donor matching requests
+    const matching = await request('GET', '/donors/matching-requests', null, donorToken);
+    assert(matching.status === 200 && matching.data.success === true, 'Donor matching requests returns list');
+
+    // Admin donors and requesters directory
+    const adminDonors = await request('GET', '/admin/donors', null, adminToken);
+    assert(adminDonors.status === 200 && adminDonors.data.data.length >= 10, 'Admin donors list returns 10+ donors');
+    const adminRequesters = await request('GET', '/admin/requesters', null, adminToken);
+    assert(adminRequesters.status === 200 && adminRequesters.data.data.length >= 10, 'Admin requesters list returns 10+ requesters');
 
     // Donor search
     const search = await request('GET', '/donors/search?blood_group=O%2B&city=Mumbai', null, adminToken);

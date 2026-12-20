@@ -18,6 +18,7 @@ import { AdminRequests } from './pages/AdminRequests';
 import { Unauthorized } from './pages/Unauthorized';
 import { NotFound } from './pages/NotFound';
 
+// Returns the default dashboard path for a given user role.
 function roleHome(role) {
   if (role === 'admin') return '/admin';
   if (role === 'donor') return '/donor';
@@ -25,6 +26,7 @@ function roleHome(role) {
   return '/';
 }
 
+// Redirects authenticated users away from public landing and auth pages.
 function PublicRoute({ children }) {
   const { loading, isAuthenticated, user } = useAuth();
   if (loading) return <div className="d-flex align-items-center justify-content-center vh-100"><div className="spinner-border text-crimson" role="status"></div></div>;
@@ -32,6 +34,7 @@ function PublicRoute({ children }) {
   return children;
 }
 
+// Defines all public and role-protected application routes.
 export default function App() {
   return (
     <Routes>

@@ -21,7 +21,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ showToast, hideToast }}>
       {children}
-      <BToastContainer position="top-end" containerClassName="p-3">
+      <BToastContainer position="top-end" containerPosition="fixed" className="p-3">
         {toasts.map(toast => (
           <BToast
             key={toast.id}

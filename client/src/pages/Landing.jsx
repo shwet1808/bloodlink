@@ -28,10 +28,10 @@ export function Landing() {
             Find donors, check real-time stock, and create requests — all in one platform.
           </p>
           <div className="d-flex gap-3 justify-content-center flex-wrap">
-            <Link to="/register" className="btn btn-primary btn-lg">
+            <Link to="/register?role=donor" className="btn btn-primary btn-lg">
               <i className="bi bi-person-plus"></i> Register as Donor
             </Link>
-            <Link to="/register" className="btn btn-outline btn-lg">
+            <Link to="/register?role=requester" className="btn btn-outline btn-lg">
               <i className="bi bi-hospital"></i> Register as Requester
             </Link>
           </div>
