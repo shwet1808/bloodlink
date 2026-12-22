@@ -1,10 +1,13 @@
+const path = require('path');
+// Load environment variables before any other module reads process.env.
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+
 const express = require('express');
 const fs = require('fs');
 const app = require('./app');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 const PORT = process.env.PORT || 5000;
+const HOST = '0.0.0.0';
 const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 
 // Serve the built SPA only if it exists; API routes are handled in app.js.
@@ -17,10 +20,10 @@ if (fs.existsSync(CLIENT_DIST)) {
   });
 }
 
-// Listen on all interfaces so both localhost (IPv4/IPv6) and 127.0.0.1 work.
-const server = app.listen(PORT, () => {
+// Listen on all interfaces so Render and other cloud platforms can reach the app.
+const server = app.listen(PORT, HOST, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log(`Health: http://localhost:${PORT}/api/health`);
+  console.log('Health endpoint: /api/health');
 });
 
 server.on('error', (err) => {

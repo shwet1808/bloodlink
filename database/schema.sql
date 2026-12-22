@@ -1,3 +1,5 @@
+-- HemoLink schema for local MySQL 8 and TiDB Cloud (MySQL compatible).
+-- setup.js honors DB_NAME and runs each table statement individually.
 CREATE DATABASE IF NOT EXISTS `blood_donor_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `blood_donor_db`;
 

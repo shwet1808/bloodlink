@@ -1,9 +1,11 @@
+const path = require('path');
+// Load environment variables before configuring CORS or other middleware.
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 const { errorHandler, notFound } = require('./middleware/error');
 const authRoutes = require('./routes/auth');
@@ -14,13 +16,25 @@ const adminRoutes = require('./routes/admin');
 
 const app = express();
 
+// Trust Render's proxy so rate limiting sees the real client IP.
+app.set('trust proxy', 1);
 app.use(helmet());
-// Allow CORS from both Vite dev server ports (and configured origin).
-const allowedOrigins = ['http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173', 'http://127.0.0.1:5174'];
-if (process.env.CLIENT_ORIGIN) allowedOrigins.push(process.env.CLIENT_ORIGIN);
+
+// Build allowed origins from CLIENT_ORIGIN (comma-separated) plus local Vite dev ports.
+const allowedOrigins = process.env.NODE_ENV === 'production'
+  ? []
+  : ['http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173', 'http://127.0.0.1:5174'];
+if (process.env.CLIENT_ORIGIN) {
+  for (const origin of process.env.CLIENT_ORIGIN.split(',')) {
+    const trimmed = origin.trim().replace(/\/$/, '');
+    if (trimmed) allowedOrigins.push(trimmed);
+  }
+}
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/$/, '');
+    if (allowedOrigins.includes(normalized)) return callback(null, true);
     return callback(null, false);
   },
   credentials: true
@@ -35,6 +49,7 @@ const authLimiter = rateLimit({
 });
 app.use('/api/auth', authLimiter);
 
+// Health check for Render and uptime monitors.
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'OK', timestamp: new Date().toISOString() });
 });

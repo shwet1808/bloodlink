@@ -1,23 +1,36 @@
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+// Load environment variables before reading database settings.
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
-async function runSchema() {
-  const schemaPath = path.join(__dirname, '..', '..', '..', 'database', 'schema.sql');
-  const sql = fs.readFileSync(schemaPath, 'utf8');
-  const statements = sql.split(';').map(s => s.trim()).filter(s => s.length > 0);
+// TiDB Cloud requires TLS; DB_SSL=true enables it with relaxed cert verification.
+const sslConfig = process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined;
 
-  // Connect without database first
+async function runSchema() {
+  const dbName = process.env.DB_NAME || 'blood_donor_db';
+  const schemaPath = path.join(__dirname, '..', '..', '..', 'database', 'schema.sql');
+  const rawSql = fs.readFileSync(schemaPath, 'utf8').replace(/^\s*--.*$/gm, '');
+  // Run each table statement separately and ignore the hardcoded database lines so DB_NAME is used.
+  const statements = rawSql
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !/^CREATE DATABASE/i.test(s) && !/^USE\s/i.test(s));
+
+  // Connect to the server first so the target database can be created if missing.
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
+    port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
+    ...(sslConfig ? { ssl: sslConfig } : {}),
     multipleStatements: true
   });
 
   try {
+    const safeDbName = dbName.replace(/`/g, '``');
+    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${safeDbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    await conn.query(`USE \`${safeDbName}\``);
     for (const stmt of statements) {
       await conn.query(stmt);
     }

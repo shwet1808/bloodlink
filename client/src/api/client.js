@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-  // Call the Express API directly; CORS allows both Vite dev ports.
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  // Use VITE_API_URL for cross-origin deployments; fall back to the same-origin /api path.
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   // Fail fast instead of hanging the UI when the API is unreachable.
   timeout: 8000,
   headers: {
@@ -10,6 +10,7 @@ const api = axios.create({
   }
 });
 
+// Attach the stored JWT to every outgoing API request.
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
