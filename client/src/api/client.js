@@ -4,7 +4,7 @@ const api = axios.create({
   // Use VITE_API_URL for cross-origin deployments; fall back to the same-origin /api path.
   baseURL: import.meta.env.VITE_API_URL || '/api',
   // Fail fast instead of hanging the UI when the API is unreachable.
-  timeout: 8000,
+  timeout: 10000,
   headers: {
     'Content-Type': 'application/json'
   }

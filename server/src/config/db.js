@@ -18,20 +18,4 @@ const pool = mysql.createPool({
   connectionLimit: 10,
 });
 
-// Test database connection and print clear success or error message.
-async function testDbConnection() {
-  try {
-    const conn = await pool.getConnection();
-    console.log(
-      `✅ DB Connected: ${process.env.DB_HOST} / ${process.env.DB_NAME}`,
-    );
-    conn.release();
-    return true;
-  } catch (err) {
-    console.error("❌ DB Connection Failed:", err.message);
-    return false;
-  }
-}
-
 module.exports = pool;
-module.exports.testDbConnection = testDbConnection;

@@ -5,6 +5,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const express = require('express');
 const fs = require('fs');
 const app = require('./app');
+const pool = require('./config/db');
 
 const PORT = process.env.PORT || 5000;
 const HOST = '0.0.0.0';
@@ -20,20 +21,30 @@ if (fs.existsSync(CLIENT_DIST)) {
   });
 }
 
-// Listen on all interfaces so Render and other cloud platforms can reach the app.
-const server = app.listen(PORT, HOST, () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log('Health endpoint: /api/health');
-});
+// Test the database connection, then start listening on all interfaces.
+async function startServer() {
+  try {
+    await pool.query('SELECT 1');
+    console.log('DB Connected');
+  } catch (err) {
+    console.error(`DB Connection Failed: ${err.message}`);
+    process.exit(1);
+  }
 
-server.on('error', (err) => {
-  console.error('Server error:', err);
-});
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
 
-server.on('listening', () => {
-  console.log('Server listening event fired');
-  console.log('Address:', server.address());
-});
+  server.on('error', (err) => {
+    console.error('Server error:', err);
+  });
+
+  server.on('listening', () => {
+    console.log('Address:', server.address());
+  });
+}
+
+startServer();
 
 process.on('unhandledRejection', (reason, promise) => {
   console.error('Unhandled Rejection at:', promise, 'reason:', reason);
